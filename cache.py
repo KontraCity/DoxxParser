@@ -77,14 +77,24 @@ class InstagramCache:
         self._check_and_clear_cache()
 
         ydl_opts = {
-            "quiet": True,
+            "quiet": False,
             "outtmpl": media_path,
             "format": (
-                "bv[height<=480][ext=mp4]+ba[ext=m4a]"
-                " / b[height<=480][ext=mp4]"
-                " / bestvideo+bestaudio"
-                " / best"
-            )
+                "bv[vcodec^=avc][height<=480]+ba[ext=m4a]"  # Priority 1: H.264 video under 480p (Best for speed/compatibility)
+                " / bv[vcodec^=avc]+ba[ext=m4a]"            # Priority 2: Any H.264 video (If low res isn't available)
+                " / b[ext=mp4]"                             # Priority 3: Fallback to best MP4 container (Might be H.264, might be others)
+                " / best"                                   # Last Resort: Download whatever is best
+            ),
+            "merge_output_format": "mp4",                   # Mandate standard container wrapping
+            "recode_video": "mp4",                          # Strict safety-net conversion for VP9 streams
+            "postprocessor_args": {
+                "VideoConvertor": [
+                    "-c:v", "libx264",
+                    "-preset", "veryfast",
+                    "-crf", "26",
+                    "-c:a", "copy"
+                ]
+            }
         }
         if self.cookies_path is not None:
             ydl_opts["cookiefile"] = self.cookies_path

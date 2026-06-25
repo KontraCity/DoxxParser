@@ -16,10 +16,10 @@ class TelegramBot:
         self.bot = Bot(token=config.get_bot_token(), default=DefaultBotProperties(parse_mode=ParseMode.HTML))
         self.dp = Dispatcher()
         self.cache = cache
-        self._register_handlers(config.get_allowed_chats())
+        self._register_handlers()
 
-    def _register_handlers(self, allowed_chats: list[int]):
-        self.dp.message(F.text, ~F.text.startswith("/"), F.chat.id.in_(allowed_chats))(self.handle_normal_message)
+    def _register_handlers(self):
+        self.dp.message(F.text, ~F.text.startswith("/"))(self.handle_normal_message)
 
     async def handle_normal_message(self, message: Message):
         media_path = self.cache.get_media_path(message.text)
@@ -28,6 +28,9 @@ class TelegramBot:
         media_filename = os.path.basename(media_path)
 
         try:
+            username = message.from_user.username or message.from_user.first_name
+            print(f"Processing request from user: @{username} (\"{message.text}\")")
+
             start = time.time()
             video = FSInputFile(path=media_path, filename=media_filename)
             await message.reply_video(video=video, supports_streaming=True, disable_notification=True)
