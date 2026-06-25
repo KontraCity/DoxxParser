@@ -15,7 +15,7 @@ async def main() -> None:
         return
 
     try:
-        cache = InstagramCache("cache/", "cookies.txt")
+        cache = InstagramCache("cache/", "cookies.txt", config)
     except Exception as error:
         print(f"An error occurred while trying to init cache: {error}", file=sys.stderr)
         return
