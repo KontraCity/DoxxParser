@@ -5,6 +5,8 @@ import time
 
 import yt_dlp
 
+from config import Config
+
 
 def extract_media_id(url: str):
     matches = re.search(r"instagram\.com/reels?/([A-Za-z0-9_\-]+)", url)
@@ -21,16 +23,18 @@ def get_file_creation_time(file_path: str):
 
 
 class InstagramCache:
-    def __init__(self, cache_path: str, cookies_path: str):
+    def __init__(self, cache_path: str, cookies_path: str, config: Config):
         self.cache_path = cache_path
         self.cookies_path = cookies_path
+        self.cache_limit = int(config.get_cache_limit_gb() * (1024 ** 3))
+        self._init_filesystem()
 
     def _init_filesystem(self):
         os.makedirs(self.cache_path, exist_ok=True)
         if not os.path.isfile(self.cookies_path):
             self.cookies_path = None
 
-    def _check_and_clear_cache(self, max_size):
+    def _check_and_clear_cache(self):
         files = []
         for file in os.listdir(self.cache_path):
             file_path = os.path.join(self.cache_path, file)
@@ -42,7 +46,7 @@ class InstagramCache:
                 })
 
         total_size = sum([file["file_size"] for file in files])
-        if total_size < max_size:
+        if total_size < self.cache_limit:
             return
 
         # Delete the oldest files until total size is less than max size
@@ -55,7 +59,7 @@ class InstagramCache:
             size_freed += file["file_size"]
 
             total_size -= file["file_size"]
-            if total_size < max_size:
+            if total_size < self.cache_limit:
                 break
 
         size_freed_kb = size_freed / 1024
@@ -70,7 +74,7 @@ class InstagramCache:
         if os.path.isfile(media_path):
             return media_path
         media_filename = os.path.basename(media_path)
-        self._check_and_clear_cache(1_000_000_000)  # 1 GB
+        self._check_and_clear_cache()
 
         ydl_opts = {
             "quiet": True,

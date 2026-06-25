@@ -1,0 +1,15 @@
+[Unit]
+Description=DoxxParser - Instagram Reels Download Bot for Telegram
+After=network-online.target
+
+[Service]
+User=doxxparser
+Group=doxxparser
+WorkingDirectory=/home/doxxparser
+ExecStart=/home/doxxparser/start.sh
+RuntimeMaxSec=7d
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target
