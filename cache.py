@@ -11,6 +11,7 @@ from dataclasses import dataclass, asdict
 
 import yt_dlp
 
+import texts as T
 from config import Config
 
 log = logging.getLogger("cache")
@@ -283,12 +284,12 @@ class InstagramCache:
                 if info and info.get("_type") == "playlist":
                     entries = [e for e in (info.get("entries") or []) if e]
                     if not entries:
-                        raise MediaError("There's no video in that post.")
+                        raise MediaError(T.NO_VIDEO)
                     info = entries[0]
 
                 downloaded = self._pick_video_file(work_dir)
                 if downloaded is None:
-                    raise MediaError("There's no video in that post.")
+                    raise MediaError(T.NO_VIDEO)
 
                 downloaded = self._ensure_telegram_friendly(downloaded, info, work_dir)
 
@@ -297,7 +298,7 @@ class InstagramCache:
                     downloaded = self._shrink(downloaded, info, work_dir)
                     size = os.path.getsize(downloaded)
                     if size > TELEGRAM_UPLOAD_LIMIT:
-                        raise MediaError("That video is too big for Telegram (over 50 MB).")
+                        raise MediaError(T.TOO_BIG_50MB)
 
                 self._check_and_clear_cache(incoming_size=size)
                 final_path = self._final_path(media_id)
@@ -397,13 +398,13 @@ def _int(value):
 def _user_message_for(error: Exception | None) -> str:
     message = str(error or "").lower()
     if "available to everyone" in message or "certain audiences" in message:
-        return "Instagram only shows this reel to logged-in users (age or audience restriction), so I can't get it."
+        return T.RESTRICTED
     if "private" in message:
-        return "That account is private, so I can't get the video."
+        return T.PRIVATE
     if any(m in message for m in ("rate", "login", "429", "401", "empty media response", "parse json")):
-        return "Instagram is limiting me right now. Try again in a few minutes."
+        return T.RATE_LIMITED
     if "not available" in message or "404" in message or "page not found" in message:
-        return "That post isn't available (deleted, private or region-locked)."
+        return T.UNAVAILABLE
     if "file is larger than max-filesize" in message:
-        return "That video is too big for Telegram."
-    return "Couldn't download that video. Try again in a minute."
+        return T.TOO_BIG
+    return T.DOWNLOAD_FAILED

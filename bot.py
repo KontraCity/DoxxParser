@@ -16,6 +16,7 @@ from aiogram.exceptions import (
 )
 from aiogram.types import Message, FSInputFile
 
+import texts as T
 from config import Config
 from cache import InstagramCache, MediaError, MediaInfo
 from texts import LanguageStats, translate
@@ -72,7 +73,7 @@ class TelegramBot:
             await self._send(message, text, media)
         except Exception:
             log.exception("Unexpected error while handling %r", text[:200])
-            await self._reply_error(message, "Something went wrong. Try again in a minute.")
+            await self._reply_error(message, T.UNEXPECTED)
         finally:
             action.cancel()
 
@@ -145,7 +146,7 @@ class TelegramBot:
             finally:
                 self.cache.release(media.path)
 
-        await self._reply_error(message, "Telegram didn't accept the upload. Try again in a minute.")
+        await self._reply_error(message, T.UPLOAD_FAILED)
 
     async def _keep_chat_action(self, message: Message):
         try:
