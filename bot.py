@@ -18,6 +18,7 @@ from aiogram.types import Message, FSInputFile
 
 from config import Config
 from cache import InstagramCache, MediaError, MediaInfo
+from texts import LanguageStats, translate
 
 log = logging.getLogger("bot")
 
@@ -36,6 +37,7 @@ class TelegramBot:
         self.dp = Dispatcher()
         self.cache = cache
         self.reply_on_errors = config.get_reply_on_errors()
+        self.language_stats = LanguageStats()
         self._register_handlers()
 
     def _register_handlers(self):
@@ -50,7 +52,10 @@ class TelegramBot:
 
         user = message.from_user
         username = (user.username or user.first_name) if user else "unknown"
-        log.info("Request from @%s: %r", username, text[:200])
+        language = user.language_code if user else None
+        log.info("Request from @%s (language: %s): %r", username, language or "unknown", text[:200])
+        if user and not user.is_bot:
+            self.language_stats.record(user.id, language)
 
         # Keep "sending video..." visible while we download and upload
         action = asyncio.create_task(self._keep_chat_action(message))
@@ -155,8 +160,9 @@ class TelegramBot:
     async def _reply_error(self, message: Message, text: str):
         if not self.reply_on_errors:
             return
+        language = message.from_user.language_code if message.from_user else None
         try:
-            await message.reply(text, disable_notification=True)
+            await message.reply(translate(text, language), disable_notification=True)
         except Exception:
             pass
 
