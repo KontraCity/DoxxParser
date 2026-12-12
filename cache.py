@@ -26,9 +26,13 @@ URL_RE = re.compile(
     r"(?:https?://)?(?:www\.|m\.)?instagram\.com/(?:[A-Za-z0-9_.]+/)?(reels?|tv|p)/([A-Za-z0-9_\-]+)"
 )
 
-# Errors that will not go away by retrying
+# Errors that will not go away by retrying.
+# Note: 401, "empty media response" and "Failed to parse JSON" are NOT here on purpose:
+# they are Instagram throttling anonymous requests and often succeed on a later attempt.
 PERMANENT_ERROR_MARKERS = (
     "private",
+    "available to everyone",          # age/audience-restricted, needs logged-in cookies
+    "certain audiences",
     "unsupported url",
     "no video formats found",
     "there is no video in this post",
@@ -84,6 +88,7 @@ class InstagramCache:
         self.cookies_path = cookies_path
         self.cache_limit = int(config.get_cache_limit_gb() * (1024 ** 3))
         self.max_attempts = config.get_download_attempts()
+        self.proxy = config.get_instagram_proxy()
 
         self.ffmpeg = _find_ffmpeg()
         if self.ffmpeg is None:
@@ -261,6 +266,8 @@ class InstagramCache:
             opts["ffmpeg_location"] = self.ffmpeg
         if self.cookies_path:
             opts["cookiefile"] = self.cookies_path
+        if self.proxy:
+            opts["proxy"] = self.proxy
         return opts
 
     def _download(self, kind: str, media_id: str) -> MediaInfo:
@@ -389,9 +396,11 @@ def _int(value):
 
 def _user_message_for(error: Exception | None) -> str:
     message = str(error or "").lower()
+    if "available to everyone" in message or "certain audiences" in message:
+        return "Instagram only shows this reel to logged-in users (age or audience restriction), so I can't get it."
     if "private" in message:
         return "That account is private, so I can't get the video."
-    if "rate" in message or "login" in message or "429" in message or "401" in message:
+    if any(m in message for m in ("rate", "login", "429", "401", "empty media response", "parse json")):
         return "Instagram is limiting me right now. Try again in a few minutes."
     if "not available" in message or "404" in message or "page not found" in message:
         return "That post isn't available (deleted, private or region-locked)."

@@ -27,7 +27,7 @@ UPLOAD_ATTEMPTS = 3
 class TelegramBot:
     def __init__(self, config: Config, cache: InstagramCache):
         # Default timeout is 60 s, which isn't enough to upload a 30-50 MB video on a slow uplink
-        session = AiohttpSession(timeout=config.get_upload_timeout())
+        session = AiohttpSession(timeout=config.get_upload_timeout(), proxy=config.get_telegram_proxy())
         self.bot = Bot(
             token=config.get_bot_token(),
             session=session,

@@ -4,5 +4,7 @@
   "max_parallel_downloads": 2,
   "download_attempts": 3,
   "upload_timeout_s": 300,
-  "reply_on_errors": true
+  "reply_on_errors": true,
+  "telegram_proxy": null,
+  "instagram_proxy": null
 }

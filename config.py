@@ -18,6 +18,9 @@ class Config:
         self.download_attempts = int(_number(data, "download_attempts", default=3))
         self.upload_timeout = float(_number(data, "upload_timeout_s", default=300))
         self.reply_on_errors = bool(data.get("reply_on_errors", True))
+        # e.g. "socks5://127.0.0.1:1080" or "http://user:pass@host:port"
+        self.telegram_proxy = data.get("telegram_proxy") or None
+        self.instagram_proxy = data.get("instagram_proxy") or None
 
     def get_bot_token(self):
         return self.bot_token
@@ -36,6 +39,12 @@ class Config:
 
     def get_reply_on_errors(self):
         return self.reply_on_errors
+
+    def get_telegram_proxy(self):
+        return self.telegram_proxy
+
+    def get_instagram_proxy(self):
+        return self.instagram_proxy
 
 
 def _number(data, key, default=None, required=False):
