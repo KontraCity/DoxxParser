@@ -1,0 +1,7 @@
+#!/bin/sh
+# Update yt-dlp on every (re)start. Instagram breaks old versions regularly,
+# and the service restarts weekly (RuntimeMaxSec=7d), so the bot stays current.
+cd "$(dirname "$0")"
+. .venv/bin/activate
+pip install -q -U "yt-dlp[default]" || echo "yt-dlp update failed, continuing with installed version"
+exec python -u main.py

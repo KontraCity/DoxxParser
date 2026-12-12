@@ -1,2 +1,3 @@
-aiogram
-yt-dlp
+aiogram>=3.13,<4
+# Instagram changes often and old yt-dlp versions break; keep this updated (see start.sh)
+yt-dlp[default]>=2026.12.6
